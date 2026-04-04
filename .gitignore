@@ -1,0 +1,43 @@
+# Private planning documents - never commit
+.spec/
+CONTRACT.md
+
+# Environments and caches
+.venv/
+.venv*/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.pyrefly/
+.mypy_cache/
+.cache/
+dist/
+build/
+
+# Large artifacts, weights, raw datasets, videos, and rosbags (external hosting only)
+artifacts/
+checkpoints/
+outputs/
+data/
+runs/
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.onnx
+*.mp4
+*.avi
+*.mkv
+*.mcap
+*.db3
+*.hdf5
+*.h5
+*.parquet
+*.tar.gz
+*.zip
+!eval/fixtures/*.parquet
+!eval/fixtures/*.json
+!eval/fixtures/*.jsonl
