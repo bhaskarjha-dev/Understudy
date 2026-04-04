@@ -1,0 +1,15 @@
+title = "Understudy gitleaks config"
+
+[allowlist]
+description = "Skip gitignored binary weights/artifacts/venvs during --no-git scans"
+paths = [
+  '''^\.venv''',
+  '''^artifacts/''',
+  '''^checkpoints/''',
+  '''^outputs/''',
+  '''^data/''',
+  '''^\.spec/''',
+  '''\.safetensors$''',
+  '''\.mp4$''',
+  '''\.mcap$''',
+]
