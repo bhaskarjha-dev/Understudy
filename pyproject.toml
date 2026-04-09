@@ -1,0 +1,75 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "understudy"
+version = "0.1.0"
+description = "Simulation benchmark and ROS 2 Jazzy control study comparing ACT, Diffusion Policy, and SmolVLA on LIBERO via LeRobot and MuJoCo."
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+license = { text = "Apache-2.0" }
+dependencies = [
+    "lerobot[dataset,training,evaluation,diffusion,smolvla,peft]>=0.5.1,<0.6.0",
+    "mujoco>=3.6.0,<3.9.0",
+    "torch>=2.11.0,<2.16.0",
+    "torchvision>=0.22.0,<0.30.0",
+    "scipy>=1.14.0,<2.0.0",
+    "statsmodels>=0.15.0,<1.0.0",
+    "pydantic>=2.10.0,<3.0.0",
+    "jsonschema>=4.23.0,<5.0.0",
+    "pyyaml>=6.0.0,<7.0.0",
+    "safetensors>=0.5.0,<1.0.0",
+    "numpy>=2.0.0,<3.0.0",
+    "imageio[ffmpeg]>=2.36.0,<3.0.0",
+    "huggingface-hub>=0.28.0,<2.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.15.0,<0.18.0",
+    "pyrefly>=0.57.0,<2.0.0",
+    "pytest>=9.0.0,<10.0.0",
+    "hypothesis>=6.151.0,<7.0.0",
+    "prek>=0.3.8,<1.0.0",
+]
+
+[project.scripts]
+understudy-eval = "understudy.cli:eval_main"
+understudy-train = "understudy.cli:train_main"
+understudy-data = "understudy.cli:data_main"
+understudy-demo = "understudy.cli:demo_main"
+understudy-evidence = "understudy.cli:evidence_main"
+understudy-check = "understudy.cli:check_main"
+understudy-status = "understudy.cli:status_main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/understudy"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "W",
+    "I",
+    "B",
+    "UP",
+    "N",
+    "SIM",
+    "RUF",
+]
+ignore = ["E501"]
+
+[tool.pyrefly]
+project-includes = ["src", "tests", "scripts"]
+python-version = "3.12"
+search-path = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
