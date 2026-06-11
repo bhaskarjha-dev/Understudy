@@ -1,0 +1,54 @@
+# Understudy benchmark configuration (simulation only).
+simulation_only: true
+
+environment:
+  benchmark: "LIBERO"
+  suite: "libero_spatial"
+  num_tasks: 10
+  control_mode: "relative"
+  fps: 10
+  mujoco_gl_gpu: "egl"
+  mujoco_gl_cpu: "osmesa"
+  max_episode_steps: 280
+
+dataset:
+  repo_id: "lerobot/libero"
+  revision: "a1aaacb7f6cd6ee5fb43120f673cebb0cfea7dd4"
+  suites_included: ["libero_spatial"]
+  demo_budgets: [10, 25, 50]
+  # Subset strategy: deterministic stratified nested prefixes (10 subset of 25 subset of 50)
+  stratified_by_task: true
+  manifest_path: "configs/demo_manifest.json"
+
+training:
+  policies: ["act", "diffusion", "smolvla"]
+  seeds: [0, 1, 2]
+  smolvla_base_model: "lerobot/smolvla_base"
+  smolvla_rename_map:
+    "observation.images.image": "observation.images.camera1"
+    "observation.images.image2": "observation.images.camera2"
+  smolvla_empty_cameras: 1
+
+evaluation:
+  # Disjoint from training demonstration indices (training uses dataset episodes; eval uses simulator seeds 1000..1499)
+  eval_seed_start: 1000
+  episodes_per_cell_curve: 200
+  episodes_per_cell_headline: 500
+  alpha: 0.05
+  target_power: 0.80
+  mde_pp: 0.05
+  sprt:
+    p0_delta: 0.0
+    p1_delta: 0.05
+    alpha: 0.05
+    beta: 0.20
+
+bridge:
+  ros_distro: "jazzy"
+  base_image: "ros:jazzy-ros-base"
+  target_hz: 10.0
+  n_action_steps: 10
+  watchdog_timeout_ms: 250.0
+  action_clamp_min: -1.0
+  action_clamp_max: 1.0
+  discovery_range: "LOCALHOST"
