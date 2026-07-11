@@ -1,0 +1,47 @@
+# Pre-registered Evaluation Protocol (`eval/protocol.yaml`)
+protocol_version: "1.0.0"
+simulation_only: true
+
+benchmark:
+  name: "LIBERO"
+  suite: "libero_spatial"
+  num_tasks: 10
+  control_mode: "relative"
+  fps: 10
+  max_episode_steps: 280
+
+splits:
+  training_dataset_repo: "lerobot/libero"
+  demo_budgets: [10, 25, 50]
+  nesting_invariant: "10 subset of 25 subset of 50"
+  training_seeds: [0, 1, 2]
+  eval_seed_range_start: 1000
+  eval_seed_range_end: 1999
+  curve_episodes_per_cell: 200
+  headline_episodes_per_cell: 500
+
+statistics:
+  alpha: 0.05
+  confidence_level: 0.95
+  interval_method: "wilson"
+  paired_bootstrap_resamples: 10000
+  paired_test: "mcnemar_exact"
+  power_target: 0.80
+  mde_pp: 0.05
+
+sprt:
+  method: "wald_sprt"
+  alpha: 0.05
+  beta: 0.20
+  # Paired discordant proportion / success benchmark hypotheses locked by Spike S4
+  p0: 0.50
+  p1: 0.65
+  max_episodes: 500
+
+ros2_bridge:
+  ros_distro: "jazzy"
+  target_hz: 10.0
+  n_action_steps: 10
+  watchdog_timeout_ms: 250.0
+  action_bounds: [-1.0, 1.0]
+  lockstep_atol: 1.0e-5
