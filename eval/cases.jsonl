@@ -1,0 +1,32 @@
+{"id": "case-01", "kind": "wilson_ci", "input": {"successes": 0, "n": 200, "alpha": 0.05}, "expected": {"low": 0.0, "high_lt": 0.025}}
+{"id": "case-02", "kind": "wilson_ci", "input": {"successes": 200, "n": 200, "alpha": 0.05}, "expected": {"low_gt": 0.975, "high": 1.0}}
+{"id": "case-03", "kind": "wilson_ci", "input": {"successes": 100, "n": 200, "alpha": 0.05}, "expected": {"low_gt": 0.42, "high_lt": 0.58}}
+{"id": "case-04", "kind": "wilson_ci", "input": {"successes": 400, "n": 500, "alpha": 0.05}, "expected": {"low_gt": 0.76, "high_lt": 0.84}}
+{"id": "case-05", "kind": "power_5pt", "input": {"p_base": 0.50, "delta": 0.05, "alpha": 0.05, "power": 0.80}, "expected": {"min_n": 1500, "max_n": 1650}}
+{"id": "case-06", "kind": "power_5pt", "input": {"p_base": 0.90, "delta": 0.05, "alpha": 0.05, "power": 0.80}, "expected": {"min_n": 380, "max_n": 500}}
+{"id": "case-07", "kind": "power_5pt", "input": {"p_base": 0.20, "delta": 0.05, "alpha": 0.05, "power": 0.80}, "expected": {"min_n": 1000, "max_n": 1200}}
+{"id": "case-08", "kind": "mde_at_n", "input": {"n_per_arm": 200, "p_base": 0.50}, "expected": {"min_mde": 0.12, "max_mde": 0.16}}
+{"id": "case-09", "kind": "mde_at_n", "input": {"n_per_arm": 500, "p_base": 0.50}, "expected": {"min_mde": 0.08, "max_mde": 0.10}}
+{"id": "case-10", "kind": "mcnemar", "input": {"a": [1, 1, 1, 1, 1, 1, 1, 1, 0, 0], "b": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "expected": {"p_lt": 0.01, "delta": 0.8}}
+{"id": "case-11", "kind": "mcnemar", "input": {"a": [1, 0, 1, 0, 1, 0], "b": [1, 0, 1, 0, 1, 0]}, "expected": {"p_exact": 1.0, "delta": 0.0}}
+{"id": "case-12", "kind": "sprt_bernoulli", "input": {"outcomes": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], "p0": 0.50, "p1": 0.75}, "expected": {"decision": "accept_h1"}}
+{"id": "case-13", "kind": "sprt_bernoulli", "input": {"outcomes": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "p0": 0.50, "p1": 0.75}, "expected": {"decision": "accept_h0"}}
+{"id": "case-14", "kind": "sprt_bernoulli", "input": {"outcomes": [1, 0, 1, 0], "p0": 0.50, "p1": 0.65}, "expected": {"decision": "continue_horizon_reached"}}
+{"id": "case-15", "kind": "paired_sprt", "input": {"a": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], "b": [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "p0": 0.50, "p1": 0.75}, "expected": {"decision": "accept_h1", "n_discordant_max": 13}}
+{"id": "case-16", "kind": "prefix_nesting", "input": {"episodes_per_task": 5, "num_tasks": 10, "budgets": [10, 25, 50]}, "expected": {"nested": true, "sizes": [10, 25, 50]}}
+{"id": "case-17", "kind": "seed_disjoint", "input": {"train_episodes": [0, 1, 2, 3, 49], "eval_seeds": [1000, 1001, 1499]}, "expected": {"disjoint": true}}
+{"id": "case-18", "kind": "stage_parser", "input": {"min_dist": 0.25, "closed": false, "lift": 0.0, "at_goal": false, "success": false}, "expected": {"stage": "init"}}
+{"id": "case-19", "kind": "stage_parser", "input": {"min_dist": 0.09, "closed": false, "lift": 0.0, "at_goal": false, "success": false}, "expected": {"stage": "approach"}}
+{"id": "case-20", "kind": "stage_parser", "input": {"min_dist": 0.04, "closed": true, "lift": 0.01, "at_goal": false, "success": false}, "expected": {"stage": "grasp"}}
+{"id": "case-21", "kind": "stage_parser", "input": {"min_dist": 0.03, "closed": true, "lift": 0.03, "at_goal": false, "success": false}, "expected": {"stage": "lift"}}
+{"id": "case-22", "kind": "stage_parser", "input": {"min_dist": 0.03, "closed": true, "lift": 0.08, "at_goal": false, "success": false}, "expected": {"stage": "transport"}}
+{"id": "case-23", "kind": "stage_parser", "input": {"min_dist": 0.03, "closed": true, "lift": 0.08, "at_goal": true, "success": false}, "expected": {"stage": "place"}}
+{"id": "case-24", "kind": "stage_parser", "input": {"min_dist": 0.02, "closed": true, "lift": 0.08, "at_goal": true, "success": true}, "expected": {"stage": "complete"}}
+{"id": "case-25", "kind": "failure_classify", "input": {"min_dist": 0.20, "lift": 0.0, "closed": false, "dropped": false, "sat": 0, "stall": 0, "steps": 280, "max_steps": 280, "stage": "init"}, "expected": {"code": "approach_miss"}}
+{"id": "case-26", "kind": "failure_classify", "input": {"min_dist": 0.04, "lift": 0.01, "closed": true, "dropped": false, "sat": 0, "stall": 0, "steps": 280, "max_steps": 280, "stage": "grasp"}, "expected": {"code": "grasp_slip"}}
+{"id": "case-27", "kind": "failure_classify", "input": {"min_dist": 0.03, "lift": 0.09, "closed": true, "dropped": true, "sat": 0, "stall": 0, "steps": 280, "max_steps": 280, "stage": "transport"}, "expected": {"code": "premature_release"}}
+{"id": "case-28", "kind": "failure_classify", "input": {"min_dist": 0.05, "lift": 0.0, "closed": false, "dropped": false, "sat": 25, "stall": 0, "steps": 280, "max_steps": 280, "stage": "approach"}, "expected": {"code": "joint_limit_saturation"}}
+{"id": "case-29", "kind": "failure_classify", "input": {"min_dist": 0.06, "lift": 0.01, "closed": false, "dropped": false, "sat": 0, "stall": 45, "steps": 280, "max_steps": 280, "stage": "approach"}, "expected": {"code": "stall"}}
+{"id": "case-30", "kind": "failure_classify", "input": {"min_dist": 0.03, "lift": 0.07, "closed": true, "dropped": false, "sat": 0, "stall": 0, "steps": 280, "max_steps": 280, "stage": "transport"}, "expected": {"code": "timeout_partial"}}
+{"id": "case-31", "kind": "ros_clamp", "input": {"action": [2.5, -3.0, 0.5, 0.0, 1.2, -1.5, 0.9]}, "expected": {"clamped": true, "min": -1.0, "max": 1.0}}
+{"id": "case-32", "kind": "ros_watchdog", "input": {"timeout_ms": 250.0, "update_ns": 1000000000, "read_ns": 1400000000, "action": [0.8, -0.4, 0.2, 0.1, -0.1, 0.3, -1.0]}, "expected": {"timed_out": true, "eef_zeroed": true, "gripper_held": -1.0}}
