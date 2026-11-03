@@ -13,7 +13,7 @@ dependencies = [
     "lerobot[dataset,training,evaluation,diffusion,smolvla,peft]>=0.6.0,<0.7.0",
     "hf-libero>=0.1.4,<0.2.0; sys_platform == 'linux'",
     "mujoco==3.8.1",
-    "torch>=2.13.0,<2.16.0",
+    "torch>=2.15.0,<2.16.0",
     "torchvision>=0.22.0,<0.30.0",
     "scipy>=1.14.0,<2.0.0",
     "statsmodels>=0.15.0,<1.0.0",
@@ -30,8 +30,8 @@ dependencies = [
 dev = [
     "ruff>=0.15.0,<0.18.0",
     "pyrefly>=0.57.0,<2.0.0",
-    "pytest>=9.0.0,<10.0.0",
-    "hypothesis>=6.151.0,<7.0.0",
+    "pytest>=9.2.0,<10.0.0",
+    "hypothesis>=6.150.0,<7.0.0",
     "prek>=0.3.8,<1.0.0",
 ]
 
