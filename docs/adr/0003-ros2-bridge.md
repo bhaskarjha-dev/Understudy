@@ -9,7 +9,7 @@ Policies must drive the simulated LIBERO arm at a fixed control rate (`Hz`) over
 ## Decision
 1. **Pure Python `rclpy` over digest-pinned `ros:jazzy-ros-base`:**
    - Base image pinned to `ros:jazzy-ros-base@sha256:5147d3ae250ce754afd399f6bfec15b33dd4e473ca357e30432a3182031bfad6` (Ubuntu 24.04, Python 3.12).
-   - Non-root user `understudy` (UID/GID `10001`), `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`, `MUJOCO_GL=osmesa`, CPU-only CPU-only `torch`, and `/healthz` + `/readyz` probes on `$PORT`.
+   - Non-root user `understudy` (UID/GID `10001`), `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`, `MUJOCO_GL=osmesa`, CPU-only `torch==2.15.0+cpu`, and `/healthz` + `/readyz` probes on `$PORT`.
 2. **Topic contract and safety boundaries:**
    - Simulator publishes `sensor_msgs/JointState` (`/understudy/observation/state`), dual `sensor_msgs/Image` (`/understudy/observation/image`, `/understudy/observation/image2`), and `std_msgs/String` (`/understudy/task`).
    - Policy node computes actions from `safetensors` checkpoints (never `pickle`) and publishes 7-dim `std_msgs/Float64MultiArray` (`/understudy/action`) strictly clamped to `[-1.0, 1.0]`.

@@ -1,6 +1,6 @@
 # Understudy Architecture (Simulation Only)
 
-All components operate exclusively in simulated LIBERO (`MuJoCo 3.8.1` via `LeRobot`) and a containerized ROS 2 Jazzy (`rclpy`) loop.
+All components operate exclusively in simulated LIBERO (`MuJoCo 3.8.1` via `LeRobot 0.7.0`) and a containerized ROS 2 Jazzy (`rclpy`) loop.
 
 ```mermaid
 flowchart LR
