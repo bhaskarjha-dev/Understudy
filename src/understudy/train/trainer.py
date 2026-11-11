@@ -1,4 +1,4 @@
-"""Unified LeRobot trainer for ACT, Diffusion Policy, and fine-tuned SmolVLA."""
+"""Unified LeRobot 0.7.0 trainer for ACT, Diffusion Policy, and fine-tuned SmolVLA."""
 
 from __future__ import annotations
 

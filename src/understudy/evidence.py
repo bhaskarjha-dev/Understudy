@@ -142,7 +142,7 @@ def compile_evidence(
                 "value": summary_val or "0.000",
                 "interval": "per-cell Wilson 95% CI in results",
                 "n": f"{len(curve_cells)} cells",
-                "method": "LIBERO via LeRobot (simulation)",
+                "method": "LIBERO via LeRobot 0.7.0 (simulation)",
                 "verifiability": "V1",
                 "command": "make eval SUITE=curve",
                 "reproduction_minutes": round(float(c_data["compute"]["gpu_hours"]) * 60.0, 2),
@@ -161,7 +161,7 @@ def compile_evidence(
                 kind="comparison",
                 metric="Success rate at 10, 25, 50 demos",
                 n="3 seeds/cell",
-                method="LIBERO via LeRobot (simulation)",
+                method="LIBERO via LeRobot 0.7.0 (simulation)",
                 command="make eval SUITE=curve",
                 environment="MuJoCo 3.8.1 (simulation)",
             )

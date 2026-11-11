@@ -1,4 +1,4 @@
-"""LeRobot PolicyAdapter wrappers for ACT, Diffusion Policy, and SmolVLA."""
+"""LeRobot 0.7.0 PolicyAdapter wrappers for ACT, Diffusion Policy, and SmolVLA."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from understudy.policies.base import PolicyObservation
 
 
 class LeRobotPolicyAdapter:
-    """Wraps any saved LeRobot checkpoint behind the uniform PolicyAdapter protocol."""
+    """Wraps any saved LeRobot 0.7.0 checkpoint behind the uniform PolicyAdapter protocol."""
 
     def __init__(
         self,

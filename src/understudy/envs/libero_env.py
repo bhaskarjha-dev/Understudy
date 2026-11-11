@@ -1,4 +1,4 @@
-"""LIBERO MuJoCo 3.8.1 simulation environment wrapper via LeRobot."""
+"""LIBERO MuJoCo 3.8.1 simulation environment wrapper via LeRobot 0.7.0."""
 
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ def get_libero_suite_tasks(suite_name: str = "libero_spatial") -> list[tuple[int
 
 
 class LiberoSimulationEnv:
-    """Single-episode deterministic wrapper around LeRobot LiberoEnvConfig."""
+    """Single-episode deterministic wrapper around LeRobot 0.7.0 LiberoEnvConfig."""
 
     def __init__(
         self,
@@ -184,7 +184,7 @@ class LiberoSimulationEnv:
             min_eef_target_dist=0.05 if gripper_closed else 0.12,
             max_object_lift_m=lift_proxy,
             gripper_closed_near_target=gripper_closed,
-            object_dropped_after_lift=(
+            object_dropped_after_lift=bool(
                 lift_proxy >= 0.05 and float(np.mean(state[6:8])) > 0.035 and not is_success
             ),
             saturated_action_steps=self._sat_steps,

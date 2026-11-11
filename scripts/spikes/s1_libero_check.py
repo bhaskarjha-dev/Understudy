@@ -1,4 +1,4 @@
-"""Spike S1: Verify LeRobot + LIBERO + MuJoCo 3.8.1 + CUDA/EGL determinism."""
+"""Spike S1: Verify LeRobot 0.7.0 + hf-libero 0.1.5 + MuJoCo 3.8.1 + CUDA/EGL determinism."""
 
 from __future__ import annotations
 
