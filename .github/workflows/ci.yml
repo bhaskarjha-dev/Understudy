@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Install OSMesa system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libosmesa6-dev libgl1 libglib2.0-0 ffmpeg
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@e58605a97f32c37d04b9384a207880f1241c098e # v7.3.0
+        with:
+          enable-cache: true
+
+      - name: Sync dependencies
+        run: uv sync --locked --all-groups
+
+      - name: Run quality, typing, guard, and offline tests
+        env:
+          MUJOCO_GL: osmesa
+        run: make check
+
+      - name: Run offline synthetic demo
+        env:
+          MUJOCO_GL: osmesa
+        run: make demo
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196322d70b7 # v2.3.9
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
