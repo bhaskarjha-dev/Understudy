@@ -1,5 +1,5 @@
-# Multi-stage non-root ROS 2 Jazzy container (pure Python rclpy + MuJoCo 3.8.1 + LeRobot)
-FROM ghcr.io/astral-sh/uv:latest AS uv_bin
+# Multi-stage non-root ROS 2 Jazzy container (pure Python rclpy + MuJoCo 3.8.1 + LeRobot 0.7.0)
+FROM ghcr.io/astral-sh/uv:0.13.9 AS uv_bin
 
 FROM ros:jazzy-ros-base@sha256:5147d3ae250ce754afd399f6bfec15b33dd4e473ca357e30432a3182031bfad6
 
