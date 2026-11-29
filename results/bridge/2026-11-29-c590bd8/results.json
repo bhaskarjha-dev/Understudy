@@ -1,0 +1,124 @@
+{
+  "schema_version": "1.0.0",
+  "suite": "bridge",
+  "simulation_only": true,
+  "commit_sha": "c590bd8215752ec8b26508b8cb32266f73f26265",
+  "dataset_version": "a1aaacb7f6cd6ee5fb43120f673cebb0cfea7dd4",
+  "timestamp": "2026-11-29T11:52:24.687805+00:00",
+  "versions": {
+    "lerobot": "0.7.0",
+    "mujoco": "3.8.1",
+    "libero": "0.1.5",
+    "torch": "2.15.0+cu132",
+    "python": "3.12.16"
+  },
+  "environment": {
+    "benchmark": "LIBERO",
+    "suite": "libero_spatial",
+    "mujoco_gl": "osmesa",
+    "hardware": "ros:jazzy-ros-base"
+  },
+  "metrics": [
+    {
+      "name": "bridge_achieved_hz",
+      "policy": "act",
+      "value": 7.064,
+      "ci_low": 7.064,
+      "ci_high": 7.064,
+      "ci_method": "measured_timer_loop",
+      "n": 2,
+      "seeds": [
+        0
+      ]
+    },
+    {
+      "name": "bridge_achieved_hz",
+      "policy": "diffusion",
+      "value": 4.491,
+      "ci_low": 4.491,
+      "ci_high": 4.491,
+      "ci_method": "measured_timer_loop",
+      "n": 2,
+      "seeds": [
+        0
+      ]
+    },
+    {
+      "name": "bridge_achieved_hz",
+      "policy": "smolvla",
+      "value": 0.962,
+      "ci_low": 0.962,
+      "ci_high": 0.962,
+      "ci_method": "measured_timer_loop",
+      "n": 2,
+      "seeds": [
+        0
+      ]
+    }
+  ],
+  "bridge": [
+    {
+      "policy": "act",
+      "target_hz": 10.0,
+      "achieved_hz": 7.064,
+      "latency_p50_ms": 28.0095,
+      "latency_p95_ms": 82.0099,
+      "latency_p99_ms": 90.1843,
+      "jitter_ms": 21.2481,
+      "jitter_p95_ms": 90.7912,
+      "steps": 120,
+      "episodes": 2,
+      "success_rate": 0.0,
+      "lockstep_parity": true,
+      "lockstep_max_action_diff": 0.0,
+      "watchdog_timeouts": 0,
+      "ros_distro": "jazzy",
+      "image_digest": "sha256:5147d3ae250ce754afd399f6bfec15b33dd4e473ca357e30432a3182031bfad6"
+    },
+    {
+      "policy": "diffusion",
+      "target_hz": 10.0,
+      "achieved_hz": 4.491,
+      "latency_p50_ms": 26.0525,
+      "latency_p95_ms": 709.7243,
+      "latency_p99_ms": 763.0693,
+      "jitter_ms": 207.584,
+      "jitter_p95_ms": 728.0395,
+      "steps": 120,
+      "episodes": 2,
+      "success_rate": 0.0,
+      "lockstep_parity": true,
+      "lockstep_max_action_diff": 0.0,
+      "watchdog_timeouts": 0,
+      "ros_distro": "jazzy",
+      "image_digest": "sha256:5147d3ae250ce754afd399f6bfec15b33dd4e473ca357e30432a3182031bfad6"
+    },
+    {
+      "policy": "smolvla",
+      "target_hz": 10.0,
+      "achieved_hz": 0.962,
+      "latency_p50_ms": 26.9959,
+      "latency_p95_ms": 8771.0942,
+      "latency_p99_ms": 8903.7289,
+      "jitter_ms": 2631.0963,
+      "jitter_p95_ms": 8790.1927,
+      "steps": 120,
+      "episodes": 2,
+      "success_rate": 0.0,
+      "lockstep_parity": true,
+      "lockstep_max_action_diff": 0.0,
+      "watchdog_timeouts": 0,
+      "ros_distro": "jazzy",
+      "image_digest": "sha256:5147d3ae250ce754afd399f6bfec15b33dd4e473ca357e30432a3182031bfad6"
+    }
+  ],
+  "compute": {
+    "gpu_hours": 0.1188,
+    "out_of_pocket_inr": 0.0,
+    "reference_list_inr": 0.0,
+    "price_table_date": "2026-11-29",
+    "hardware_profiles_used": [
+      "local_cpu_osmesa"
+    ]
+  }
+}
