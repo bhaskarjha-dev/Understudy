@@ -1,7 +1,7 @@
 # Dated public compute list-price table for reproducible GPU-hour accounting.
 # All Stage 1 training and simulation runs execute on local GPU or free-tier
 # notebook allocations with zero out-of-pocket cash spend.
-price_table_date: "2026-06-11"
+price_table_date: "2026-11-29"
 currency: "INR"
 usd_to_inr: 84.5
 
