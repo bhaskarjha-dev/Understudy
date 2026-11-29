@@ -80,7 +80,7 @@ def run_paired_rclpy_bridge(
             self._obs_state_buf: np.ndarray | None = None
             self._obs_img1_buf: np.ndarray | None = None
             self._obs_img2_buf: np.ndarray | None = None
-            self._obs_task_buf: str = ""
+            self._obs_task_buf: str | None = None
 
             self.create_subscription(
                 JointState, "/understudy/observation/state", self._on_state, 10
@@ -116,12 +116,14 @@ def run_paired_rclpy_bridge(
         def _on_task(self, msg: String) -> None:
             with self._lock:
                 self._obs_task_buf = str(msg.data)
+                self._maybe_infer()
 
         def _maybe_infer(self) -> None:
             if (
                 self._obs_state_buf is None
                 or self._obs_img1_buf is None
                 or self._obs_img2_buf is None
+                or self._obs_task_buf is None
                 or self._cmd_ready.is_set()
             ):
                 return
@@ -134,6 +136,7 @@ def run_paired_rclpy_bridge(
             self._obs_state_buf = None
             self._obs_img1_buf = None
             self._obs_img2_buf = None
+            self._obs_task_buf = None
             raw_act = policy.act(obs)
             clamped, _ = clamp_action(raw_act)
             out = Float64MultiArray()
