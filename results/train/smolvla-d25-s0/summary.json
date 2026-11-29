@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0.0",
+  "simulation_only": true,
+  "run_id": "smolvla-d25-s0",
+  "config": {
+    "policy": "smolvla",
+    "demo_budget": 25,
+    "seed": 0,
+    "steps": 2000,
+    "batch_size": 8,
+    "lr": 0.0001,
+    "mixed_precision": "bf16",
+    "hardware_profile": "rtx_3500_ada_local",
+    "n_action_steps": 10
+  },
+  "dataset": {
+    "repo_id": "lerobot/libero",
+    "revision": "a1aaacb7f6cd6ee5fb43120f673cebb0cfea7dd4",
+    "suite": "libero_spatial",
+    "manifest_sha256": "b66d24e6d15b14fb03bd3814eef6464248df77dfe4e163a345e8755d70a01729",
+    "num_episodes": 25,
+    "num_frames": 2961
+  },
+  "training": {
+    "total_params": 450046176,
+    "trainable_params": 99880992,
+    "loss_initial": 3.51058,
+    "loss_final": 0.3139,
+    "steps_per_sec": 3.236
+  },
+  "checkpoint": {
+    "path": "checkpoints/smolvla-d25-s0",
+    "model_safetensors_sha256": "4b220eb4683c57980b2ea2e3676e8c2e0ceca24979f02317c678014c5acfc3b3"
+  },
+  "compute": {
+    "hardware_profile": "rtx_3500_ada_local",
+    "gpu_model": "NVIDIA RTX 3500 Ada Generation Laptop GPU",
+    "gpu_hours": 0.171702,
+    "wall_seconds": 618.13,
+    "peak_vram_gb": 3.384,
+    "out_of_pocket_inr": 0.0,
+    "reference_list_inr": 5.0781,
+    "price_table_date": "2026-11-29"
+  },
+  "timestamp": "2026-11-29T10:19:08.647766+00:00"
+}
