@@ -25,7 +25,17 @@ def test_simulation_label_missing_is_rejected(tmp_path: Path) -> None:
 
 def test_git_exclusions_require_spec_and_contract(tmp_path: Path) -> None:
     (tmp_path / ".gitignore").write_text(".venv/\n", encoding="utf-8")
+    (tmp_path / ".spec").mkdir()
     (tmp_path / ".git" / "info").mkdir(parents=True)
     (tmp_path / ".git" / "info" / "exclude").write_text(".spec/\n", encoding="utf-8")
     errors = check_git_exclusions(tmp_path)
-    assert len(errors) >= 2
+    assert len(errors) == 3
+
+
+def test_git_exclusions_allow_clean_clone_without_private_files(tmp_path: Path) -> None:
+    (tmp_path / ".gitignore").write_text(".spec/\nCONTRACT.md\n", encoding="utf-8")
+    (tmp_path / ".git" / "info").mkdir(parents=True)
+    (tmp_path / ".git" / "info" / "exclude").write_text(
+        "# default empty exclude\n", encoding="utf-8"
+    )
+    assert check_git_exclusions(tmp_path) == []

@@ -108,8 +108,13 @@ def check_git_exclusions(root: Path) -> list[str]:
     errors: list[str] = []
     gitignore = root / ".gitignore"
     exclude = root / ".git" / "info" / "exclude"
+    has_private_local = (root / ".spec").exists() or (root / "CONTRACT.md").exists()
 
-    for guard_file, label in [(gitignore, ".gitignore"), (exclude, ".git/info/exclude")]:
+    guard_targets: list[tuple[Path, str]] = [(gitignore, ".gitignore")]
+    if has_private_local:
+        guard_targets.append((exclude, ".git/info/exclude"))
+
+    for guard_file, label in guard_targets:
         if not guard_file.exists():
             errors.append(f"{label} is missing.")
             continue
