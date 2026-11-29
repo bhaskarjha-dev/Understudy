@@ -29,7 +29,9 @@ ENV PATH="/opt/venv/bin:$PATH"
 WORKDIR /app
 COPY pyproject.toml README.md .python-version ./
 RUN mkdir -p src/understudy && touch src/understudy/__init__.py \
-    && uv pip install --python /opt/venv/bin/python --no-cache --torch-backend cpu -e .
+    && uv pip install --python /opt/venv/bin/python --no-cache --torch-backend cpu -e . \
+    && uv pip uninstall --python /opt/venv/bin/python opencv-python opencv-python-headless \
+    && uv pip install --python /opt/venv/bin/python --no-cache opencv-python-headless==4.13.0.92
 
 COPY src/ src/
 COPY configs/ configs/
@@ -41,7 +43,8 @@ ENV LIBERO_CONFIG_PATH=/home/understudy/.libero
 RUN uv pip install --python /opt/venv/bin/python --no-cache --no-deps -e .
 
 RUN groupadd -g 10001 understudy && useradd -u 10001 -g 10001 -m -s /bin/bash understudy \
-    && chown -R understudy:understudy /app
+    && mkdir -p /home/understudy/.cache/torch /home/understudy/.cache/huggingface /home/understudy/.cache/libero /home/understudy/.libero \
+    && chown -R understudy:understudy /app /home/understudy
 
 USER understudy
 
