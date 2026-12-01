@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import subprocess
 import sys
 import time
+from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -32,6 +34,7 @@ from understudy.eval.stats import (
     wilson_ci,
 )
 from understudy.evidence import get_git_commit_sha, validate_c2_results
+from understudy.status import sha256_file
 
 
 def _extract_episode_trace_from_rollout(
@@ -109,7 +112,7 @@ def evaluate_checkpoint_batched(
     """Evaluate one saved LeRobot checkpoint across all 10 suite tasks using vectorized rollouts."""
     ensure_libero_config()
     from lerobot.configs.policies import PreTrainedConfig
-    from lerobot.envs import close_envs, make_env, make_env_pre_post_processors
+    from lerobot.envs import make_env_pre_post_processors
     from lerobot.envs.configs import LiberoEnvConfig
     from lerobot.policies.factory import get_policy_class, make_pre_post_processors
     from lerobot.processor.rename_processor import rename_batch_keys
@@ -148,9 +151,10 @@ def evaluate_checkpoint_batched(
     n_batches = max(1, (episodes_per_task + batch_size - 1) // batch_size)
     effective_batch = min(batch_size, episodes_per_task)
 
+    task_ids = list(range(10))
     env_cfg = LiberoEnvConfig(
         task=suite,
-        task_ids=list(range(10)),
+        task_ids=task_ids,
         fps=20,
         episode_length=episode_length,
         observation_height=image_size,
@@ -160,113 +164,129 @@ def evaluate_checkpoint_batched(
         hard_reset=True,
     )
     env_pre, env_post = make_env_pre_post_processors(env_cfg=env_cfg, policy_cfg=cfg)
-    envs = make_env(env_cfg, n_envs=effective_batch, use_async_envs=use_async_envs)
 
     outcomes: list[int] = []
     eval_seeds: list[int] = []
     traces: list[EpisodeTrace] = []
     rendered_videos = 0
+    videos_by_task: dict[int, int] = {}
+    max_per_task = max(2, (max_failure_videos + len(task_ids) - 1) // len(task_ids))
 
     try:
-        suite_envs = envs[suite]
-        for task_id in sorted(suite_envs):
-            vec_env = suite_envs[task_id]
-            collected_for_task = 0
-            for batch_ix in range(n_batches):
-                if collected_for_task >= episodes_per_task:
-                    break
-                take = min(effective_batch, episodes_per_task - collected_for_task)
-                seeds = [
-                    seed_start + task_id * 100 + batch_ix * effective_batch + j
-                    for j in range(effective_batch)
-                ]
-                want_obs = save_failure_videos_dir is not None
+        # Build and close one task vector env at a time so total subprocesses stay bounded at effective_batch
+        for task_id in task_ids:
+            vec_env = env_cfg.create_env(
+                task_group=suite,
+                task_id=task_id,
+                n_envs=effective_batch,
+                use_async_envs=use_async_envs,
+            )
+            try:
+                collected_for_task = 0
+                for batch_ix in range(n_batches):
+                    if collected_for_task >= episodes_per_task:
+                        break
+                    take = min(effective_batch, episodes_per_task - collected_for_task)
+                    seeds = [
+                        seed_start + task_id * 100 + batch_ix * effective_batch + j
+                        for j in range(effective_batch)
+                    ]
+                    want_obs = save_failure_videos_dir is not None
 
-                rollout_data = rollout(
-                    env=vec_env,
-                    policy=policy,
-                    env_preprocessor=env_pre,
-                    env_postprocessor=env_post,
-                    preprocessor=wrapped_pre,  # type: ignore[arg-type]
-                    postprocessor=postprocessor,
-                    seeds=seeds,
-                    return_observations=want_obs,
-                    max_episode_steps=episode_length,
-                )
+                    rollout_data = rollout(
+                        env=vec_env,
+                        policy=policy,
+                        env_preprocessor=env_pre,
+                        env_postprocessor=env_post,
+                        preprocessor=wrapped_pre,  # type: ignore[arg-type]
+                        postprocessor=postprocessor,
+                        seeds=seeds,
+                        return_observations=want_obs,
+                        max_episode_steps=episode_length,
+                    )
 
-                done_tensor = rollout_data["done"]
-                done_indices = torch.argmax(done_tensor.to(torch.int64), dim=1)
-                n_steps = done_tensor.shape[1]
-                mask = (torch.arange(n_steps) <= done_indices.unsqueeze(1)).to(torch.int64)
-                succ_batch = (rollout_data["success"].to(torch.int64) * mask).any(dim=1).tolist()
+                    done_tensor = rollout_data["done"]
+                    done_indices = torch.argmax(done_tensor.to(torch.int64), dim=1)
+                    n_steps = done_tensor.shape[1]
+                    mask = (torch.arange(n_steps) <= done_indices.unsqueeze(1)).to(torch.int64)
+                    succ_batch = (
+                        (rollout_data["success"].to(torch.int64) * mask).any(dim=1).tolist()
+                    )
 
-                for j in range(take):
-                    ep_seed = seeds[j]
-                    ep_succ = bool(succ_batch[j])
-                    end_step = int(done_indices[j].item()) + 1
-                    outcomes.append(int(ep_succ))
-                    eval_seeds.append(ep_seed)
+                    for j in range(take):
+                        ep_seed = seeds[j]
+                        ep_succ = bool(succ_batch[j])
+                        end_step = int(done_indices[j].item()) + 1
+                        outcomes.append(int(ep_succ))
+                        eval_seeds.append(ep_seed)
 
-                    if want_obs and "observation" in rollout_data:
-                        ep_id = f"{policy_name}-t{task_id}-s{ep_seed}"
-                        obs_dict = rollout_data["observation"]
-                        state_seq = (
-                            obs_dict["observation.state"][j, :end_step].detach().cpu().numpy()
-                            if "observation.state" in obs_dict
-                            else np.zeros((end_step, 8), dtype=np.float32)
-                        )
-                        act_seq = (
-                            rollout_data["action"][
-                                j, : min(end_step, rollout_data["action"].shape[1])
-                            ]
-                            .detach()
-                            .cpu()
-                            .numpy()
-                        )
-
-                        vid_rel: str | None = None
-                        img_key = (
-                            "observation.images.image"
-                            if "observation.images.image" in obs_dict
-                            else None
-                        )
-                        if (
-                            not ep_succ
-                            and save_failure_videos_dir is not None
-                            and rendered_videos < max_failure_videos
-                            and img_key is not None
-                        ):
-                            save_failure_videos_dir.mkdir(parents=True, exist_ok=True)
-                            vid_path = save_failure_videos_dir / f"{ep_id}.mp4"
-                            vid_tensor = obs_dict[img_key][j, :end_step].detach().cpu()
-                            if vid_tensor.ndim == 4 and vid_tensor.shape[1] == 3:
-                                # CHW float [0, 1] -> HWC uint8
-                                vid_np = (
-                                    vid_tensor.permute(0, 2, 3, 1).numpy().clip(0.0, 1.0) * 255.0
-                                ).astype(np.uint8)
-                            else:
-                                vid_np = vid_tensor.numpy().astype(np.uint8)
-                            if vid_np.shape[0] > 0:
-                                imageio.mimsave(vid_path, list(vid_np), fps=10)
-                                vid_rel = vid_path.as_posix()
-                                rendered_videos += 1
-
-                        traces.append(
-                            _extract_episode_trace_from_rollout(
-                                episode_id=ep_id,
-                                policy_name=policy_name,
-                                seed=ep_seed,
-                                task_id=task_id,
-                                success=ep_succ,
-                                states=state_seq,
-                                actions=act_seq,
-                                max_steps=episode_length,
-                                video_path=vid_rel,
+                        if want_obs and "observation" in rollout_data:
+                            ep_id = f"{policy_name}-t{task_id}-s{ep_seed}"
+                            obs_dict = rollout_data["observation"]
+                            state_seq = (
+                                obs_dict["observation.state"][j, :end_step].detach().cpu().numpy()
+                                if "observation.state" in obs_dict
+                                else np.zeros((end_step, 8), dtype=np.float32)
                             )
-                        )
-                collected_for_task += take
+                            act_seq = (
+                                rollout_data["action"][
+                                    j, : min(end_step, rollout_data["action"].shape[1])
+                                ]
+                                .detach()
+                                .cpu()
+                                .numpy()
+                            )
+
+                            vid_rel: str | None = None
+                            img_key = (
+                                "observation.images.image"
+                                if "observation.images.image" in obs_dict
+                                else None
+                            )
+                            if (
+                                not ep_succ
+                                and save_failure_videos_dir is not None
+                                and rendered_videos < max_failure_videos
+                                and videos_by_task.get(task_id, 0) < max_per_task
+                                and img_key is not None
+                            ):
+                                save_failure_videos_dir.mkdir(parents=True, exist_ok=True)
+                                vid_path = save_failure_videos_dir / f"{ep_id}.mp4"
+                                vid_tensor = obs_dict[img_key][j, :end_step].detach().cpu()
+                                if vid_tensor.ndim == 4 and vid_tensor.shape[1] == 3:
+                                    # CHW float [0, 1] -> HWC uint8
+                                    vid_np = (
+                                        vid_tensor.permute(0, 2, 3, 1).numpy().clip(0.0, 1.0)
+                                        * 255.0
+                                    ).astype(np.uint8)
+                                else:
+                                    vid_np = vid_tensor.numpy().astype(np.uint8)
+                                if vid_np.shape[0] > 0:
+                                    imageio.mimsave(vid_path, list(vid_np), fps=10)
+                                    try:
+                                        vid_rel = vid_path.relative_to(Path.cwd()).as_posix()
+                                    except ValueError:
+                                        vid_rel = vid_path.as_posix()
+                                    rendered_videos += 1
+                                    videos_by_task[task_id] = videos_by_task.get(task_id, 0) + 1
+
+                            traces.append(
+                                _extract_episode_trace_from_rollout(
+                                    episode_id=ep_id,
+                                    policy_name=policy_name,
+                                    seed=ep_seed,
+                                    task_id=task_id,
+                                    success=ep_succ,
+                                    states=state_seq,
+                                    actions=act_seq,
+                                    max_steps=episode_length,
+                                    video_path=vid_rel,
+                                )
+                            )
+                    collected_for_task += take
+            finally:
+                vec_env.close()
     finally:
-        close_envs(envs)
         del policy
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
@@ -322,7 +342,8 @@ def run_curve_suite(
 
     curve_rows: list[dict[str, Any]] = []
     metrics_rows: list[dict[str, Any]] = []
-    total_gpu_h = 0.0
+    cache_dir = root / "artifacts" / "eval_cache" / "curve"
+    cache_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.perf_counter()
 
     for pol in policies:
@@ -331,16 +352,53 @@ def run_curve_suite(
             for seed in seeds:
                 run_id = f"{pol}-d{budget}-s{seed}"
                 ckpt_dir = checkpoint_root / run_id
-                if not ckpt_dir.exists():
+                weights_file = ckpt_dir / "model.safetensors"
+                if not ckpt_dir.exists() or not weights_file.exists():
                     raise FileNotFoundError(f"Missing checkpoint {ckpt_dir}; run make train first.")
-                res = evaluate_checkpoint_batched(
-                    policy_name=pol,
-                    checkpoint_dir=ckpt_dir,
-                    suite=suite,
-                    episodes_per_task=ep_per_task,
-                    seed_start=seed_start,
-                    rename_map=smolvla_rmap if pol == "smolvla" else None,
-                )
+                ckpt_sha = sha256_file(weights_file)
+                cache_path = cache_dir / f"{run_id}_ep{ep_target}.json"
+                res: dict[str, Any] | None = None
+                if cache_path.exists():
+                    cached = json.loads(cache_path.read_text(encoding="utf-8"))
+                    if (
+                        cached.get("checkpoint_sha256") == ckpt_sha
+                        and cached.get("seed_start") == seed_start
+                        and cached.get("n") == ep_per_task * 10
+                    ):
+                        res = cached
+                        print(
+                            f"[CURVE CACHE] {run_id}: rate={cached['success_rate']:.3f} (n={cached['n']})",
+                            flush=True,
+                        )
+                if res is None:
+                    res = evaluate_checkpoint_batched(
+                        policy_name=pol,
+                        checkpoint_dir=ckpt_dir,
+                        suite=suite,
+                        episodes_per_task=ep_per_task,
+                        seed_start=seed_start,
+                        rename_map=smolvla_rmap if pol == "smolvla" else None,
+                    )
+                    cache_payload = {
+                        "run_id": run_id,
+                        "checkpoint_sha256": ckpt_sha,
+                        "seed_start": seed_start,
+                        "policy": pol,
+                        "n": int(res["n"]),
+                        "successes": int(res["successes"]),
+                        "success_rate": float(res["success_rate"]),
+                        "ci_low": float(res["ci_low"]),
+                        "ci_high": float(res["ci_high"]),
+                        "outcomes": list(res["outcomes"]),
+                        "eval_seeds": list(res["eval_seeds"]),
+                    }
+                    cache_path.write_text(
+                        json.dumps(cache_payload, indent=2) + "\n", encoding="utf-8"
+                    )
+                    print(
+                        f"[CURVE DONE] {run_id}: rate={res['success_rate']:.3f} (n={res['n']})",
+                        flush=True,
+                    )
                 cell_outcomes.extend(res["outcomes"])
                 curve_rows.append(
                     {
@@ -352,6 +410,7 @@ def run_curve_suite(
                         "ci_high": round(float(res["ci_high"]), 5),
                         "n": int(res["n"]),
                         "eval_seeds": res["eval_seeds"],
+                        "checkpoint_sha256": ckpt_sha,
                     }
                 )
             n_agg = len(cell_outcomes)
@@ -431,21 +490,62 @@ def run_headline_suite(
     by_policy: dict[str, dict[str, Any]] = {}
     all_traces: list[EpisodeTrace] = []
     metrics_rows: list[dict[str, Any]] = []
+    cache_dir = root / "artifacts" / "eval_cache" / "headline"
+    cache_dir.mkdir(parents=True, exist_ok=True)
 
     for pol in policies:
-        ckpt_dir = checkpoint_root / f"{pol}-d{demo_budget}-s{seed}"
-        if not ckpt_dir.exists():
+        run_id = f"{pol}-d{demo_budget}-s{seed}"
+        ckpt_dir = checkpoint_root / run_id
+        weights_file = ckpt_dir / "model.safetensors"
+        if not ckpt_dir.exists() or not weights_file.exists():
             raise FileNotFoundError(f"Missing checkpoint {ckpt_dir}; run make train first.")
-        res = evaluate_checkpoint_batched(
-            policy_name=pol,
-            checkpoint_dir=ckpt_dir,
-            suite=suite,
-            episodes_per_task=ep_per_task,
-            seed_start=seed_start,
-            save_failure_videos_dir=root / "artifacts" / "failures" / pol,
-            max_failure_videos=12,
-            rename_map=smolvla_rmap if pol == "smolvla" else None,
-        )
+        ckpt_sha = sha256_file(weights_file)
+        cache_path = cache_dir / f"{run_id}_ep{ep_target}.json"
+        res: dict[str, Any] | None = None
+        if cache_path.exists():
+            cached = json.loads(cache_path.read_text(encoding="utf-8"))
+            if (
+                cached.get("checkpoint_sha256") == ckpt_sha
+                and cached.get("seed_start") == seed_start
+                and cached.get("n") == ep_per_task * 10
+            ):
+                cached["traces"] = [EpisodeTrace(**tr) for tr in cached["traces"]]
+                res = cached
+                print(
+                    f"[HEADLINE CACHE] {run_id}: rate={cached['success_rate']:.3f} (n={cached['n']})",
+                    flush=True,
+                )
+        if res is None:
+            res = evaluate_checkpoint_batched(
+                policy_name=pol,
+                checkpoint_dir=ckpt_dir,
+                suite=suite,
+                episodes_per_task=ep_per_task,
+                batch_size=5,
+                seed_start=seed_start,
+                save_failure_videos_dir=root / "artifacts" / "failures" / pol,
+                max_failure_videos=20,
+                rename_map=smolvla_rmap if pol == "smolvla" else None,
+            )
+            cache_payload = {
+                "run_id": run_id,
+                "checkpoint_sha256": ckpt_sha,
+                "seed_start": seed_start,
+                "policy": pol,
+                "n": int(res["n"]),
+                "successes": int(res["successes"]),
+                "success_rate": float(res["success_rate"]),
+                "ci_low": float(res["ci_low"]),
+                "ci_high": float(res["ci_high"]),
+                "outcomes": list(res["outcomes"]),
+                "eval_seeds": list(res["eval_seeds"]),
+                "traces": [asdict(tr) for tr in res["traces"]],
+            }
+            cache_path.write_text(json.dumps(cache_payload, indent=2) + "\n", encoding="utf-8")
+            print(
+                f"[HEADLINE DONE] {run_id}: rate={res['success_rate']:.3f} (n={res['n']})",
+                flush=True,
+            )
         by_policy[pol] = res
         all_traces.extend(res["traces"])
         metrics_rows.append(
@@ -500,6 +600,10 @@ def run_headline_suite(
         if tr.success:
             continue
         code = classify_failure_trace(tr)
+        vid_rel = tr.video_path
+        if vid_rel:
+            with contextlib.suppress(ValueError):
+                vid_rel = Path(vid_rel).relative_to(root).as_posix()
         coded_failures.append(
             CodedFailure(
                 episode_id=tr.episode_id,
@@ -510,8 +614,12 @@ def run_headline_suite(
                 heuristic_code=code,
                 coder_a=code,
                 coder_b=None,
-                video_path=tr.video_path,
-                notes=f"Auto-tagged at stage={tr.final_stage}, lift={tr.max_object_lift_m:.3f}m",
+                video_path=vid_rel,
+                notes=(
+                    f"Auto-tagged at stage={tr.final_stage}, lift={tr.max_object_lift_m:.3f}m"
+                    if vid_rel
+                    else ""
+                ),
             )
         )
     if coded_failures:
@@ -656,13 +764,40 @@ def run_bridge_suite(
                 adapter.close()
     else:
         # Execute inside the ROS 2 Jazzy Docker image (handles both Linux docker and WSL -> docker.exe)
+        import shutil
+
         docker_bin = "docker"
-        if Path("/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe").exists():
+        if (
+            shutil.which("docker") is None
+            and Path("/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe").exists()
+        ):
             docker_bin = "/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe"
         host_mount = str(root)
-        if host_mount.startswith("/mnt/") and len(host_mount) > 6:
+        if (
+            docker_bin.endswith("docker.exe")
+            and host_mount.startswith("/mnt/")
+            and len(host_mount) > 6
+        ):
             drive = host_mount[5].upper()
             host_mount = f"{drive}:{host_mount[6:]}"
+
+        extra_mounts: list[str] = []
+        libero_cache = Path.home() / ".cache" / "libero"
+        if not docker_bin.endswith("docker.exe") and libero_cache.exists():
+            extra_mounts.extend(["-v", f"{libero_cache}:/home/understudy/.cache/libero:ro"])
+        torch_cache = Path.home() / ".cache" / "torch"
+        if not docker_bin.endswith("docker.exe") and torch_cache.exists():
+            extra_mounts.extend(["-v", f"{torch_cache}:/home/understudy/.cache/torch:ro"])
+        hf_cache = Path.home() / ".cache" / "huggingface"
+        if not docker_bin.endswith("docker.exe") and hf_cache.exists():
+            extra_mounts.extend(
+                [
+                    "-e",
+                    "HF_HUB_OFFLINE=1",
+                    "-v",
+                    f"{hf_cache}:/home/understudy/.cache/huggingface:ro",
+                ]
+            )
 
         out_json_rel = "artifacts/bridge_container_out.json"
         cmd = [
@@ -671,6 +806,7 @@ def run_bridge_suite(
             "--rm",
             "-v",
             f"{host_mount}:/workspace_host",
+            *extra_mounts,
             docker_image,
             "python3",
             "-m",
