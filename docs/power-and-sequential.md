@@ -44,4 +44,11 @@ Across `1,000` synthetic streams (`horizon = 500` trials each):
 
 ## 3. Headline Evaluation SPRT Run
 
-The observed sequential stopping point `n_stop`, discordant count, final log-likelihood ratio (`llr_final`), and decision from `make eval SUITE=headline` are compiled in `results/headline/*/results.json` and summarized in `docs/report.md`.
+On the `SUITE=headline` paired evaluation (`SmolVLA` vs. `ACT` at `50` demonstrations, seed `0`, paired across identical `(task_id, seed)` streams starting at `1000` with `p0 = 0.50`, `p1 = 0.65`, `alpha = 0.05`, `beta = 0.20`):
+
+- **Stopping bounds:** upper `B = 2.77259`, lower `A = -1.55814`
+- **Observed stopping trial (`n_stop`):** **`73` discordant pairs** (of `251` total discordant pairs across `500` episodes: `123` SmolVLA-only wins vs. `128` ACT-only wins)
+- **Final log-likelihood ratio (`llr_final`):** **`-1.62385`**
+- **Sequential decision:** **`accept_h0`**
+
+Sequential monitoring crossed the lower futility boundary after `73` discordant pairs (`-1.62385 <= -1.55814`), rejecting a `15`-point conditional advantage (`p1 = 0.65`) for `SmolVLA` over `ACT` in simulation and aligning with the full `500`-episode outcome difference (`-1.0` percentage points, McNemar exact `p = 0.800733`). See [report.md](report.md) for the complete paired results.

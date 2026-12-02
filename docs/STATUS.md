@@ -13,25 +13,18 @@ This document tracks verified project progress and the exact pending execution q
 | Stage 1: Spike S4 | Exact 5-pt MDE sample-size derivation (`1,565`/arm at `p=0.50`, `1,569` worst case) and Wald SPRT Monte Carlo calibration (`alpha=0.058`, `beta=0.185`) | Passed (`scripts/spikes/s4_power_cal.py`) | [power-and-sequential.md](power-and-sequential.md) |
 | Stage 2: Data & Harness | Pinned `lerobot/libero` SHA `a1aaacb7f6cd6ee5fb43120f673cebb0cfea7dd4`, nested `{10, 25, 50}` demo manifest, `C2`/`C8` schemas, `32` cases (`eval/cases.jsonl`), offline synthetic fixture (`make demo`) | Passed (`make data`, `make check`, `make demo`) | [demo_manifest.json](../configs/demo_manifest.json) |
 | Stage 3: Core Pipeline | `PolicyAdapter` (`ACT`, `Diffusion`, `SmolVLA`, stubs), resume-safe `trainer.py`, batched `rollout.py`, ROS 2 `rclpy` bridge, `evidence.py`, `guards.py`, `status.py`, unit + Hypothesis tests | Passed (`make check`, `make demo`, `make evidence`) | [architecture.md](architecture.md) |
-| Stage 4 (1/27): `act-d50-s0` | First baseline checkpoint trained (`4,000` steps, `batch_size=16`, `1.758 GB` VRAM, `1259.95s`, `loss=0.25839`) | Saved in `results/train/act-d50-s0/summary.json` | [summary.json](../results/train/act-d50-s0/summary.json) |
+| Stage 4 (27/27): Matrix Training | All `27` runs (`{act, diffusion, smolvla} x {10, 25, 50} x {0, 1, 2}`) trained in `bf16` (`3.6627` GPU-h total, `0.0 INR`) | Completed (`results/train/*/summary.json`) | [summary.json](../results/train/act-d50-s0/summary.json) |
+| Stage 4: Curve Evaluation | `5,400` episodes (`27` checkpoints x `200` seeded rollouts, `MUJOCO_GL=egl`) | Passed (`results/curve/2026-12-01-c590bd8/results.json`) | [report.md](report.md) |
+| Stage 4: Headline & SPRT | `1,500` paired episodes (`ACT 43.0%`, `SmolVLA 42.0%`, `Diffusion 31.4%`; SPRT `n_stop=73`, `accept_h0`) | Passed (`results/headline/2026-12-02-c590bd8/results.json`) | [report.md](report.md) |
+| Stage 5: Watched Failure Coding | `60` watched MP4 clips coded against `eval/codebook.md`; `30`-clip calibration `kappa=0.78261` | Passed (`eval/codes.jsonl`, `918` rows, `<= 200 KB`) | [failure-analysis.md](failure-analysis.md) |
+| Stage 5: ROS 2 Jazzy Bridge | Trained `d50-s0` adapters inside `understudy-ros2:latest` (`lockstep_parity=true`, `diff=0.0`, `0` timeouts) | Passed (`results/bridge/2026-11-29-c590bd8/results.json`) | [report.md](report.md) |
 
-## 2. Pending Execution Queue (Next Laptop / GPU Session)
+## 2. Final Reproducibility Commands
 
-Run `make status` at any time to inspect completed vs. pending cells dynamically (`results/train/*/summary.json` paired with `checkpoints/*/model.safetensors`).
+Run `make status` at any time to verify completed training cells dynamically (`results/train/*/summary.json` paired with `checkpoints/*/model.safetensors`), or reproduce evaluation and evidence aggregation:
 
-1. **Train remaining 26 checkpoints (`{act, diffusion, smolvla} x {10, 25, 50} demos x seeds {0, 1, 2}`):**
-   - `make train` automatically verifies existing checkpoints by SHA-256 and skips completed cells (pass `--force` to overwrite).
-   - Multi-seed runs can also be split per policy (`make train POLICY=diffusion`, `make train POLICY=smolvla`) or exported to Kaggle `2x T4` (`scripts/kaggle_train_matrix.py`).
-2. **Data-efficiency curve evaluation (`200` seeded episodes/cell across all 27 checkpoints):**
-   - `make eval SUITE=curve` writes `results/curve/<date>-<sha>/results.json`.
-3. **Headline evaluation (`500` disjoint seeded episodes/policy + paired tests + failure clips):**
-   - `make eval SUITE=headline` evaluates seeds `1000..1499`, writes `results/headline/<date>-<sha>/results.json` and `samples.jsonl`, runs Wald SPRT, renders failure MP4 clips into `artifacts/failures/`, and populates initial telemetry pre-tags in `eval/codes.jsonl`.
-4. **Watched-rollout failure verification and double-coding (`docs/failure-analysis.md`):**
-   - Inspect rendered failure MP4 clips in `artifacts/failures/` against `eval/codebook.md`, verify/override `eval/codes.jsonl`, double-code 30 clips, compute Cohen's kappa, and write `docs/failure-analysis.md`.
-5. **ROS 2 Jazzy bridge evaluation (`make eval SUITE=bridge`):**
-   - Build `docker build -t understudy-ros2:latest .` on the target host and run `make eval SUITE=bridge` to record real trained `ACT`, `Diffusion Policy`, and `SmolVLA` latency (`p50/p95/p99`), jitter, achieved `Hz`, and lockstep parity into `results/bridge/<date>-<sha>/results.json`.
-6. **Final report and evidence regeneration:**
-   - Author `docs/report.md` summarizing simulation findings and non-claims, run `make evidence`, and verify `make check && make demo`.
+1. **Train matrix with SHA-256 skip:** `make train` (verifies `checkpoints/*/model.safetensors` by SHA-256 and skips completed runs unless `--force` is passed).
+2. **Offline verification and evidence generation:** `make evidence && make check && make demo && make status`.
 
 ## 3. Fresh Machine Bootstrap (Linux / WSL2 Ubuntu)
 

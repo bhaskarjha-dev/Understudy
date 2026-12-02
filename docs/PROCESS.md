@@ -19,6 +19,6 @@ Before running multi-seed training or hundreds of rollout episodes, four targete
 
 ## 3. Manual Review Checkpoints
 
-- **Watched-rollout failure verification:** Rendered MP4 clips from failed simulation episodes are inspected alongside `EpisodeTrace` telemetry to validate primary failure classifications (`eval/codes.jsonl`) and double-coding reliability (`docs/failure-analysis.md`).
-- **ROS 2 container boundary audit:** Container logs, `/healthz` and `/readyz` probe behavior, `SIGTERM` shutdown, and latency/jitter telemetry are inspected across all three trained policy adapters before locking `results/bridge/`.
+- **Watched-rollout failure verification:** Rendered MP4 clips from `60` failed simulation episodes (`artifacts/failures/`, inspected via `6`-frame contact sheets) were reviewed alongside `EpisodeTrace` telemetry to audit primary failure classifications (`eval/codes.jsonl`, `kappa = 0.78261` across `30` double-coded clips) in [failure-analysis.md](failure-analysis.md).
+- **ROS 2 container boundary audit:** Container logs, `/healthz` and `/readyz` probe behavior, DDS task-topic synchronization (`_obs_task_buf` fix in `sim_node.py`), `SIGTERM` shutdown, and latency/jitter telemetry (`7.064 Hz` ACT, `4.491 Hz` Diffusion, `0.962 Hz` SmolVLA, `lockstep_max_action_diff = 0.0`) were verified before locking `results/bridge/2026-11-29-c590bd8/results.json`.
 - **Clean tree audit:** All large artifacts (`checkpoints/`, `*.safetensors`, `*.mp4`, `*.mcap`) remain outside git tracking, while `make evidence` regenerates `evidence.json` and the top `README.md` table directly from committed `results/` JSON files.
