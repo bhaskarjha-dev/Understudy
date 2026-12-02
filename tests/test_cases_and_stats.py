@@ -23,10 +23,13 @@ from understudy.envs.demo_subsets import (
     verify_nested_prefixes,
 )
 from understudy.eval.failure_coder import (
+    CodedFailure,
     EpisodeTrace,
     classify_failure_trace,
     cohens_kappa,
+    load_failure_codes,
     parse_libero_stage,
+    write_failure_codes,
 )
 from understudy.eval.stats import (
     achievable_mde_at_n,
@@ -192,3 +195,40 @@ def test_paired_bootstrap_and_kappa() -> None:
     assert abs(delta - 0.6) < 1e-9
     assert lo <= delta <= hi
     assert abs(cohens_kappa(["a", "b", "c"], ["a", "b", "c"]) - 1.0) < 1e-9
+
+
+def test_failure_codes_compact_roundtrip(tmp_path: Path) -> None:
+    entries = [
+        CodedFailure(
+            episode_id="b-ep",
+            policy="act",
+            seed=1000,
+            task_id=0,
+            primary_code="approach_miss",
+            heuristic_code="timeout_partial",
+            coder_a="approach_miss",
+        ),
+        CodedFailure(
+            episode_id="a-ep",
+            policy="diffusion",
+            seed=1100,
+            task_id=1,
+            primary_code="grasp_slip",
+            heuristic_code="timeout_partial",
+            coder_a="grasp_slip",
+            coder_b="approach_miss",
+            video_path="artifacts/failures/diffusion/a-ep.mp4",
+            notes="Dropped mid-transport.",
+        ),
+    ]
+    out_path = tmp_path / "codes.jsonl"
+    write_failure_codes(out_path, entries)
+    lines = out_path.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 2
+    assert '"coder_b":' not in lines[1]
+    assert '"notes":' not in lines[1]
+    loaded = load_failure_codes(out_path)
+    assert [rec.episode_id for rec in loaded] == ["a-ep", "b-ep"]
+    assert loaded[0].coder_b == "approach_miss"
+    assert loaded[1].video_path is None
+    assert loaded[1].notes == ""

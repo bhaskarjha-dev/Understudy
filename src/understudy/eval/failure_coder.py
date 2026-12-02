@@ -63,9 +63,9 @@ class CodedFailure:
     primary_code: str
     heuristic_code: str
     coder_a: str
-    coder_b: str | None
-    video_path: str | None
-    notes: str
+    coder_b: str | None = None
+    video_path: str | None = None
+    notes: str = ""
 
     def to_dict(self) -> dict[str, object]:
         return asdict(self)
@@ -138,10 +138,18 @@ def cohens_kappa(labels_a: Sequence[str], labels_b: Sequence[str]) -> float:
 
 
 def write_failure_codes(path: Path, records: Sequence[CodedFailure]) -> None:
-    """Write failure codes cleanly as JSONL sorted by episode_id."""
+    """Write failure codes cleanly as compact JSONL sorted by episode_id."""
     path.parent.mkdir(parents=True, exist_ok=True)
     lines = [
-        json.dumps(rec.to_dict(), sort_keys=True)
+        json.dumps(
+            {
+                k: v
+                for k, v in rec.to_dict().items()
+                if v is not None and not (k == "notes" and v == "")
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+        )
         for rec in sorted(records, key=lambda r: r.episode_id)
     ]
     path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
