@@ -1,0 +1,144 @@
+{
+  "schema_version": "1.0.0",
+  "suite": "headline",
+  "simulation_only": true,
+  "commit_sha": "c590bd8215752ec8b26508b8cb32266f73f26265",
+  "dataset_version": "a1aaacb7f6cd6ee5fb43120f673cebb0cfea7dd4",
+  "timestamp": "2026-12-02T01:35:47.199897+00:00",
+  "versions": {
+    "lerobot": "0.7.0",
+    "mujoco": "3.8.1",
+    "libero": "0.1.5",
+    "torch": "2.15.0+cu132",
+    "python": "3.12.16"
+  },
+  "environment": {
+    "benchmark": "LIBERO",
+    "suite": "libero_spatial",
+    "mujoco_gl": "egl",
+    "hardware": "NVIDIA RTX 3500 Ada Generation Laptop GPU"
+  },
+  "metrics": [
+    {
+      "name": "success_rate",
+      "policy": "act",
+      "demo_budget": 50,
+      "value": 0.43,
+      "ci_low": 0.3873,
+      "ci_high": 0.47377,
+      "ci_method": "wilson",
+      "resamples": 0,
+      "n": 500,
+      "seeds": [
+        0
+      ]
+    },
+    {
+      "name": "success_rate",
+      "policy": "diffusion",
+      "demo_budget": 50,
+      "value": 0.314,
+      "ci_low": 0.27487,
+      "ci_high": 0.35597,
+      "ci_method": "wilson",
+      "resamples": 0,
+      "n": 500,
+      "seeds": [
+        0
+      ]
+    },
+    {
+      "name": "success_rate",
+      "policy": "smolvla",
+      "demo_budget": 50,
+      "value": 0.42,
+      "ci_low": 0.37751,
+      "ci_high": 0.46371,
+      "ci_method": "wilson",
+      "resamples": 0,
+      "n": 500,
+      "seeds": [
+        0
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "policy_a": "smolvla",
+      "policy_b": "act",
+      "demo_budget": 50,
+      "n": 500,
+      "delta": -0.01,
+      "ci_low": -0.074,
+      "ci_high": 0.052,
+      "mcnemar_p_value": 0.800733,
+      "effect_size_h": -0.02023,
+      "discordant_a_only": 123,
+      "discordant_b_only": 128
+    },
+    {
+      "policy_a": "smolvla",
+      "policy_b": "diffusion",
+      "demo_budget": 50,
+      "n": 500,
+      "delta": 0.106,
+      "ci_low": 0.05,
+      "ci_high": 0.16,
+      "mcnemar_p_value": 0.000227,
+      "effect_size_h": 0.22047,
+      "discordant_a_only": 127,
+      "discordant_b_only": 74
+    },
+    {
+      "policy_a": "diffusion",
+      "policy_b": "act",
+      "demo_budget": 50,
+      "n": 500,
+      "delta": -0.116,
+      "ci_low": -0.174,
+      "ci_high": -0.05795,
+      "mcnemar_p_value": 0.00012,
+      "effect_size_h": -0.2407,
+      "discordant_a_only": 82,
+      "discordant_b_only": 140
+    }
+  ],
+  "power_5pt": {
+    "mde_pp": 0.05,
+    "alpha": 0.05,
+    "power": 0.8,
+    "required_n_worst_case": 1569,
+    "required_n_by_baseline": {
+      "0.20": 1094,
+      "0.50": 1565,
+      "0.80": 906,
+      "0.90": 435
+    },
+    "achievable_mde_at_200": 0.1383,
+    "achievable_mde_at_500": 0.0881
+  },
+  "sequential_test": {
+    "method": "wald_sprt",
+    "policy_a": "smolvla",
+    "policy_b": "act",
+    "alpha": 0.05,
+    "beta": 0.2,
+    "p0": 0.5,
+    "p1": 0.65,
+    "upper_bound": 2.77259,
+    "lower_bound": -1.55814,
+    "n_stop": 73,
+    "n_max": 500,
+    "llr_final": -1.62385,
+    "decision": "accept_h0"
+  },
+  "compute": {
+    "gpu_hours": 4.81572,
+    "out_of_pocket_inr": 0.0,
+    "reference_list_inr": 0.0,
+    "price_table_date": "2026-11-29",
+    "hardware_profiles_used": [
+      "rtx_3500_ada_local"
+    ]
+  }
+}
